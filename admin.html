@@ -1,0 +1,111 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>LAIHAN Admin</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow">
+<style>
+:root{--ink:#111;--mute:#7a766f;--stone:#ece8e0;--line:#e3e0da;--red:#b3261e}*{box-sizing:border-box}
+body{margin:0;background:#faf9f6;color:var(--ink);font:400 14px/1.45 "Helvetica Neue",Helvetica,Arial,sans-serif}input,select,textarea,button{font:inherit;color:inherit}input,select,textarea{font-size:16px}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:12px 4vw;flex-wrap:wrap}header b{letter-spacing:.3em;font-weight:500}header .sp{flex:1}header small{color:var(--mute)}
+a.l,.lk{color:var(--ink);text-decoration:underline;background:none;border:0;cursor:pointer;padding:0;font-size:13px}
+main{max-width:920px;margin:0 auto;padding:18px 4vw 60px}h2{font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:600;margin:22px 0 12px}
+.card{background:#fff;border:1px solid var(--line);padding:16px;margin-bottom:18px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:12px}.f{grid-column:1/-1}label{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+input,select,textarea{width:100%;border:1px solid var(--line);background:#fff;padding:10px;margin-top:4px;border-radius:0}
+.btn{border:1px solid var(--ink);background:var(--ink);color:#fff;padding:12px 20px;text-transform:uppercase;letter-spacing:.12em;font-size:11px;cursor:pointer}.btn.o{background:#fff;color:var(--ink)}.btn:disabled{opacity:.5}
+.tabs{display:flex;gap:20px;border-bottom:1px solid var(--line);margin-top:6px}.tabs b{padding:10px 0;cursor:pointer;color:var(--mute);text-transform:uppercase;letter-spacing:.12em;font-size:11px;font-weight:500;border-bottom:2px solid transparent}.tabs b.on{color:var(--ink);border-color:var(--ink)}
+.imgs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.imgs div{width:70px;height:88px;background:var(--stone) center/cover;position:relative}.imgs i{position:absolute;right:0;top:0;background:#111;color:#fff;font-style:normal;padding:0 7px;cursor:pointer}
+.it{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.th{width:54px;height:68px;background:var(--stone) center/cover;flex:none}.it .m{flex:1;min-width:0}.it .m div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.it .m small{color:var(--mute)}
+.pill{font-size:10px;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--line);padding:1px 7px;margin-left:6px}.sale{color:var(--red);border-color:var(--red)}
+#gate{max-width:380px;margin:9vh auto;padding:0 4vw}#ger,#note{color:var(--red);font-size:12px;margin-top:8px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;font-size:12px;display:none;z-index:20;max-width:90vw;text-align:center}
+[hidden]{display:none!important}
+@media(max-width:600px){.g{grid-template-columns:1fr}.btn{padding:13px 16px}}
+</style></head><body>
+<div id="gate"><h2>LAIHAN owner login</h2><form class="card" id="gf"><label>Email<input id="ge" type="email" autocomplete="username" required></label><br><label>Password<input id="gp" type="password" autocomplete="current-password" required></label><br><button class="btn" id="gb" style="width:100%">Log in</button><div id="ger"></div></form></div>
+<div id="app" hidden>
+<header><b>LAIHAN</b><small>Admin</small><span class="sp"></span><small id="who"></small><a class="l" href="./">View store</a><button class="lk" id="lo">Log out</button></header>
+<main><div class="tabs"><b class="on" data-a="p">Products</b><b data-a="s">Settings</b></div>
+<section id="sp"><h2 id="ft">Add product</h2><form class="card g" id="fm"><input type="hidden" id="id">
+<div><label>Title<input id="ti" required></label></div><div><label>Category<select id="ca"><option>Shawl</option><option>Suit</option></select></label></div>
+<div><label>Price now (PKR)<input id="pr" type="number" min="0" inputmode="numeric" required></label></div><div><label>Old price (PKR, optional, shows as sale)<input id="op" type="number" min="0" inputmode="numeric"></label></div>
+<div><label>Fabric / material<input id="fa"></label></div><div><label>Sizes (comma separated)<input id="sz" placeholder="S, M, L or One size"></label></div>
+<div><label>Stock<select id="stk"><option>In stock</option><option>Low stock</option><option>Out of stock</option></select></label></div><div></div>
+<div class="f"><label>Description<textarea id="de" rows="3"></textarea></label></div>
+<div class="f"><label>Images (up to 4)<input id="im" type="file" accept="image/*" multiple></label><div class="imgs" id="ip"></div><div id="mode" style="font-size:12px;color:var(--mute);margin-top:6px"></div></div>
+<div class="f"><button class="btn" id="sv">Save product</button> <button class="btn o" type="button" id="cl">Clear</button><div id="note"></div></div></form>
+<h2>All products (<span id="cn">0</span>)</h2><div class="card" id="list"></div></section>
+<section id="ss" hidden><h2>Store settings</h2><form class="card g" id="sf"></form></section></main></div>
+<div id="toast"></div>
+<script type="module">
+import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import{getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import{getFirestore,collection,doc,getDoc,getDocs,setDoc,deleteDoc}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import{getStorage,ref,uploadString,getDownloadURL,deleteObject}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js';
+/* Same Firebase project as the live store (laihanadmin). */
+const CFG={apiKey:'AIzaSyCt8j2NfCAOmYQPs9PMdRQwndAClOBG56w',authDomain:'laihanadmin.firebaseapp.com',projectId:'laihanadmin',storageBucket:'laihanadmin.firebasestorage.app',messagingSenderId:'408110533919',appId:'1:408110533919:web:f4ceffb44411bcd77d742a'};
+const OWNER='abdulhananmirfan58@gmail.com';
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fm=n=>'PKR '+Math.round(+n||0).toLocaleString('en-US');
+const app=initializeApp(CFG),auth=getAuth(app),db=getFirestore(app),st=getStorage(app);st.maxUploadRetryTime=10000;
+let P=[],S={},imgs=[],himg='',conf=null,busy=false;
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._);t._=setTimeout(()=>t.style.display='none',2600)};
+const bgi=u=>u?`background-image:url(${u})`:'';
+const useSt=()=>{try{return localStorage.getItem('laihan_st')=='1'}catch(e){return false}};
+/* ---- auth ---- */
+const ERR={'auth/invalid-credential':'Wrong email or password.','auth/wrong-password':'Wrong email or password.','auth/user-not-found':'Wrong email or password.','auth/invalid-email':'Enter a valid email.','auth/too-many-requests':'Too many attempts. Try again later.','auth/unauthorized-domain':'This website address is not authorised. In Firebase go to Authentication > Settings > Authorized domains and add it.','auth/operation-not-allowed':'Turn on Email/Password in Firebase Authentication.','auth/network-request-failed':'No internet connection.'};
+onAuthStateChanged(auth,async u=>{if(u&&u.email.toLowerCase()!==OWNER){await signOut(auth);$('#ger').textContent='This account is not the store owner.';return}
+$('#gate').hidden=!!u;$('#app').hidden=!u;if(u){$('#who').textContent=u.email;await loadAll()}});
+$('#gf').onsubmit=async e=>{e.preventDefault();$('#ger').textContent='';$('#gb').disabled=true;try{await signInWithEmailAndPassword(auth,$('#ge').value.trim(),$('#gp').value);$('#gf').reset()}catch(x){$('#ger').textContent=ERR[x.code]||('Login failed ('+(x.code||'error')+')')}$('#gb').disabled=false};
+$('#lo').onclick=()=>signOut(auth);
+/* ---- load ---- */
+async function loadAll(){try{const s=await getDoc(doc(db,'site','settings'));S=s.exists()?s.data():{};const q=await getDocs(collection(db,'products'));P=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.created||0)-(a.created||0));fillS();list()}catch(x){toast('Could not load data: '+(x.code||x.message))}}
+/* ---- images ---- */
+const MAXRAW=15*1024*1024,PER=150000,BANNER=200000,DOCMAX=750000,fresh=new Set();
+const bytes=o=>new TextEncoder().encode(JSON.stringify(o)).length;
+const isSt=u=>typeof u=='string'&&u.startsWith('https://firebasestorage.googleapis.com/');
+async function delSt(urls){let bad=0;for(const u of urls.filter(isSt)){try{await deleteObject(ref(st,u))}catch(x){if(x.code!=='storage/object-not-found')bad++}}return bad}
+async function shrink(file,w,per){if(!file.type||!file.type.startsWith('image/'))throw new Error('That file is not an image.');if(file.size>MAXRAW)throw new Error('That image is larger than 15 MB. Choose a smaller photo.');
+const url=URL.createObjectURL(file);const img=await new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>j(new Error('Could not read this image.'));i.src=url});URL.revokeObjectURL(url);
+let dim=w;while(dim>=300){const s=Math.min(1,dim/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+for(const q of[.78,.68,.58,.48,.4]){const d=c.toDataURL('image/jpeg',q);if(d.length<=per)return d}dim=Math.round(dim*.85)}
+throw new Error('This image cannot be compressed small enough. Try a simpler or smaller photo.')}
+async function put(file,path,w,per){if(!useSt())return shrink(file,w,per);
+const d=await shrink(file,Math.max(w,1000),400000),r=ref(st,path+'-'+Date.now()+'.jpg');
+try{await uploadString(r,d,'data_url')}catch(x){throw new Error('Firebase Storage upload failed ('+(x.code||x.message)+'). The image was NOT saved. Make sure Storage is enabled (Blaze plan) and its rules allow the owner to upload, or turn Storage off in Settings.')}
+const u=await getDownloadURL(r);fresh.add(u);return u}
+const modeTxt=()=>{$('#mode').textContent=useSt()?'Images are stored in Firebase Storage.':'Images are stored inside the database, compressed to about 150 KB each (max 4).'};
+const thumbs=()=>$('#ip').innerHTML=imgs.map((u,i)=>`<div style="${bgi(u)}"><i data-r="${i}">×</i></div>`).join('');
+$('#ip').onclick=async e=>{const i=e.target.dataset.r;if(i==null)return;const u=imgs.splice(+i,1)[0];thumbs();if(fresh.has(u)){fresh.delete(u);if(await delSt([u]))toast('Removed, but the file could not be deleted from Storage.')}};
+$('#im').onchange=async e=>{const fs=[...e.target.files];e.target.value='';$('#note').textContent='';for(const f of fs){if(imgs.length>=4){toast('Maximum 4 images per product');break}try{imgs.push(await put(f,'products/'+($('#id').value||'new'),800,PER));thumbs()}catch(x){$('#note').textContent=x.message}}};
+/* ---- products ---- */
+const off=p=>+p.old>+p.price?Math.round((1-p.price/p.old)*100):0;
+function list(){$('#cn').textContent=P.length;$('#list').innerHTML=P.map(p=>`<div class="it"><div class="th" style="${bgi(p.imgs&&p.imgs[0])}"></div><div class="m"><div><b>${esc(p.title)}</b></div><div><small>${esc(p.cat)} · ${fm(p.price)}${off(p)?`<span class="pill sale">-${off(p)}%</span>`:''}<span class="pill">${esc(p.stock||'In stock')}</span></small></div></div><div><button class="lk" data-e="${p.id}">Edit</button> <button class="lk" data-d="${p.id}" style="color:var(--red)">${conf==p.id?'Confirm?':'Delete'}</button></div></div>`).join('')||'<div style="color:var(--mute)">No products yet. Add your first one above.</div>'}
+async function clear(){const f=[...fresh];fresh.clear();$('#fm').reset();$('#id').value='';imgs=[];thumbs();$('#ft').textContent='Add product';$('#sv').textContent='Save product';$('#note').textContent='';if(f.length&&await delSt(f))toast('Some unsaved images could not be deleted from Storage.')}
+$('#cl').onclick=clear;
+$('#list').onclick=async e=>{const t=e.target;
+if(t.dataset.e){await clear();const p=P.find(x=>x.id==t.dataset.e);$('#id').value=p.id;$('#ti').value=p.title||'';$('#ca').value=p.cat||'Shawl';$('#pr').value=p.price??'';$('#op').value=p.old||'';$('#fa').value=p.fabric||'';$('#sz').value=(p.sizes||[]).join(', ');$('#stk').value=p.stock||'In stock';$('#de').value=p.desc||'';imgs=[...(p.imgs||[])];thumbs();$('#ft').textContent='Edit product';$('#sv').textContent='Save changes';scrollTo({top:0,behavior:'smooth'})}
+if(t.dataset.d){if(conf!=t.dataset.d){conf=t.dataset.d;list();setTimeout(()=>{conf=null;list()},4000);return}
+const id=conf;conf=null;const p=P.find(x=>x.id==id);const bad=await delSt(p.imgs||[]);
+if(bad){list();return toast(`Could not delete ${bad} image(s) from Storage, so the product was NOT deleted. Check the Storage rules and try again.`)}
+try{await deleteDoc(doc(db,'products',id));P=P.filter(x=>x.id!=id);toast('Product and its images deleted');list()}catch(x){list();toast('Delete failed: '+(x.code||x.message))}}};
+$('#fm').onsubmit=async e=>{e.preventDefault();if(busy)return;const id=$('#id').value||'p'+Date.now(),old=P.find(x=>x.id==id),price=+$('#pr').value,op=+$('#op').value||0,note=$('#note');note.textContent='';
+if(op&&op<=price)return note.textContent='Old price must be higher than the price now, or leave it empty.';
+const o={title:$('#ti').value.trim(),cat:$('#ca').value,price,old:op,fabric:$('#fa').value.trim(),sizes:$('#sz').value.split(',').map(s=>s.trim()).filter(Boolean),stock:$('#stk').value,desc:$('#de').value.trim(),imgs,created:old&&old.created?old.created:Date.now()};
+const n=bytes(o);if(n>DOCMAX)return note.textContent=`This product is about ${Math.round(n/1024)} KB, above the safe limit of ${Math.round(DOCMAX/1024)} KB (the database's hard limit is 1 MB). Remove an image, shorten the text, or use Firebase Storage for images.`;
+busy=true;$('#sv').disabled=true;
+try{await setDoc(doc(db,'products',id),o,{merge:true});imgs.forEach(u=>fresh.delete(u));const gone=((old&&old.imgs)||[]).filter(u=>isSt(u)&&!imgs.includes(u));const i=P.findIndex(x=>x.id==id);i>=0?P[i]={...P[i],id,...o}:P.unshift({id,...o});P.sort((a,b)=>(b.created||0)-(a.created||0));
+const bad=gone.length?await delSt(gone):0;toast(bad?`Saved, but ${bad} old image(s) could not be deleted from Storage.`:'Product saved. It is now live on the store.');await clear();list()}
+catch(x){note.textContent=x.code=='permission-denied'?'Not allowed. Check the Firestore rules and that you are logged in as the owner.':'Save failed: '+(x.code||x.message)}
+busy=false;$('#sv').disabled=false};
+/* ---- tabs ---- */
+document.querySelectorAll('.tabs b').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs b').forEach(x=>x.classList.toggle('on',x==b));$('#sp').hidden=b.dataset.a!='p';$('#ss').hidden=b.dataset.a!='s'});
+/* ---- settings (same keys the live store reads) ---- */
+const SF=[['wa','WhatsApp number (digits with 92, e.g. 923001234567)'],['ig','Instagram link'],['fb','Facebook link'],['tt','TikTok link'],['pin','Pinterest link'],['ann','Top announcement (optional)','f'],['ht','Homepage headline'],['hs','Homepage sub-headline'],['ship','Delivery charge (PKR)','n'],['free','Free delivery above (PKR)','n'],['jct','JazzCash account title'],['jcn','JazzCash number'],['bkn','Bank name'],['bkt','Bank account title'],['bka','Bank account number'],['bki','IBAN'],['dl','Delivery info text','f'],['ex','Exchange policy text','f']];
+$('#sf').innerHTML=SF.map(([k,l,t])=>`<div class="${t=='f'?'f':''}"><label>${l}<input id="s_${k}" type="${t=='n'?'number':'text'}"${t=='n'?' min="0" inputmode="numeric"':''}></label></div>`).join('')+'<div class="f"><label>Homepage banner image (optional)<input id="s_img" type="file" accept="image/*"></label><div class="imgs" id="hp"></div></div><div class="f"><label style="text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink)"><input type="checkbox" id="s_st" style="width:auto;margin-right:8px">Upload images to Firebase Storage (needs the Blaze plan; leave off otherwise)</label></div><div class="f"><button class="btn" id="ssv">Save settings</button></div>';
+function fillS(){SF.forEach(([k])=>{$('#s_'+k).value=S[k]??''});himg=S.himg||'';$('#hp').innerHTML=himg?`<div style="${bgi(himg)}"><i id="hx">×</i></div>`:'';$('#s_st').checked=useSt();modeTxt()}
+$('#s_st').onchange=e=>{try{localStorage.setItem('laihan_st',e.target.checked?'1':'0')}catch(x){}modeTxt()};
+let hFresh=null;async function dropBanner(){if(hFresh){const u=hFresh;hFresh=null;if(await delSt([u]))toast('Could not delete the unsaved banner from Storage.')}}
+$('#s_img').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const u=await put(f,'site/banner',1200,BANNER);await dropBanner();himg=u;hFresh=isSt(u)?u:null;$('#hp').innerHTML=`<div style="${bgi(himg)}"><i id="hx">×</i></div>`}catch(x){toast(x.message)}};
+$('#hp').onclick=async e=>{if(e.target.id=='hx'){await dropBanner();himg='';$('#hp').innerHTML=''}};
+$('#sf').onsubmit=async e=>{e.preventDefault();const o={};SF.forEach(([k,,t])=>o[k]=t=='n'?(+$('#s_'+k).value||0):$('#s_'+k).value.trim());o.wa=o.wa.replace(/\D/g,'');o.himg=himg;
+const n=bytes(o);if(n>DOCMAX)return toast(`Settings are about ${Math.round(n/1024)} KB, above the safe limit of ${Math.round(DOCMAX/1024)} KB. Use a smaller banner or Firebase Storage.`);
+$('#ssv').disabled=true;try{const prev=S.himg;await setDoc(doc(db,'site','settings'),o,{merge:true});S={...S,...o};hFresh=null;let bad=0;if(prev&&prev!==himg&&isSt(prev))bad=await delSt([prev]);toast(bad?'Settings saved, but the old banner could not be deleted from Storage.':'Settings saved. Live on the store.')}catch(x){toast(x.code=='permission-denied'?'Not allowed. Check the Firestore rules.':'Save failed: '+(x.code||x.message))}$('#ssv').disabled=false};
+</script></body></html>
